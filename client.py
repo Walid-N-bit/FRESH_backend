@@ -1,14 +1,14 @@
 import socket
 import random
 from pathlib import Path
+from typing import Literal
+import json
 
 FOLDER = "bgs"
 CLIENT_IP = ""
 SERVER = ("localhost", 8000)
 BOUND_DELI = f"BoundDelimeter{random.randint(1,1000)}"
 TAIL = (f"--{BOUND_DELI}--\r\n").encode()
-
-ROUTE = "upload_many"
 
 
 def get_file(path: str):
@@ -30,6 +30,27 @@ def get_body(filename: str, file_data: bytes):
     )
 
 
+def get_header(
+    method: Literal["GET", "POST", "PUT", "DELETE"],
+    route: str,
+    cont_len: int,
+    cont_type: Literal["multipart/form-data", "application/json"],
+) -> bytes:
+    content_type = (
+        f'{cont_type}; boundary="{BOUND_DELI}"'
+        if cont_type == "multipart/form-data"
+        else cont_type
+    )
+    header = (
+        f"{method} /{route} HTTP/1.1\r\n"
+        f"Host: {SERVER[0]}:{SERVER[1]}\r\n"
+        f"Content-Type: {cont_type}\r\n"
+        f"Content-Length: {cont_len}\r\n"
+        f"\r\n"
+    ).encode()
+    return header
+
+
 ##############################################################
 ########### here starts the sending ##########################
 ##############################################################
@@ -40,21 +61,33 @@ for f in Path("bgs").glob("*"):
     folder_file = str(f).split("/")
     body = get_body(folder_file[1], get_file(f))
     full_body += body
+    # # for one file
+    # break
 
-content_length = len(full_body) + len(TAIL)
+from api.models import Metrics
+from datetime import datetime
 
-header = (
-    f"POST /{ROUTE} HTTP/1.1\r\n"
-    f"Host: localhost:8000\r\n"
-    f'Content-Type: multipart/form-data; boundary="{BOUND_DELI}"\r\n'
-    f"Content-Length: {content_length}\r\n"
-    f"\r\n"
-).encode()
+data = [
+    Metrics(filename="cat.jpg", size=595, send_time=datetime.now()),
+    Metrics(filename="dune.jpg", size=234, send_time=datetime.now()),
+]
 
-payload = header + full_body + TAIL
+full_body = [json.loads(d.model_dump_json()) for d in data]
+full_body = json.dumps(full_body).encode()
+
+# content_length = len(full_body) + len(TAIL)
+content_length = len(full_body)
+
+
+# header = get_header("POST", 'files', content_length)
+# payload = header + full_body + TAIL
+header = get_header("POST", "metrics", content_length, cont_type="application/json")
+payload = header + full_body + b"\r\n"
+print(payload.decode())
 
 with socket.socket(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP) as sock:
-    # sock.bind((CLIENT_IP, 0))
+    if CLIENT_IP:
+        sock.bind((CLIENT_IP, 0))
     sock.connect(SERVER)
     sock.sendall(payload)
     while True:
