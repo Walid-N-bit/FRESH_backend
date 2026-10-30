@@ -17,7 +17,7 @@ async def save_uploadfile(file: UploadFile, folder: str):
 
 def init_csv(file_path: str, df: pd.DataFrame):
     if not Path(file_path).is_file():
-        df.to_csv(file_path)
+        df.to_csv(file_path, index=False)
 
 
 def update_csv(file_path: str, idx: dict[str, str | int], row_data: dict):
@@ -25,3 +25,6 @@ def update_csv(file_path: str, idx: dict[str, str | int], row_data: dict):
     for key, value in row_data:
         df.loc[idx, key] = value
     df.to_csv(file_path)
+
+
+
