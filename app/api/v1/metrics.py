@@ -57,18 +57,21 @@ async def create_metrics(metrics: list[Metrics]):
 # PUT endpoints ################################
 ################################################
 
-@router.put('/{filename}')
-async def edit_metrics(filename:str, metrics: Metrics):
+
+@router.put("/{filename}")
+async def edit_metrics(filename: str, metrics: Metrics):
     """
     edit one row of metrics data
     """
-    path = METRICS_FOLDER + f'/{filename}'
+    path = METRICS_FOLDER + f"/{filename}"
     df = pd.read_csv(path)
-    df.loc[df.astype(object).filename == metrics.filename] = pd.DataFrame([jsonable_encoder(metrics)])
+    df.loc[df.astype(object).filename == metrics.filename] = pd.DataFrame(
+        [jsonable_encoder(metrics)]
+    )
     print(df)
     return metrics
+
 
 ################################################
 # DELETE endpoints #############################
 ################################################
-
