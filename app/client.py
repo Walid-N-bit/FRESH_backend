@@ -58,10 +58,10 @@ def get_header(
 ##############################################################
 
 # ==================================
-# ========== send files ============
+# ========== files =================
 
+# # POST
 full_body = b""
-
 for f in Path("bgs").glob("*"):
     folder_file = str(f).split("/")
     body = get_body(folder_file[1], get_file(f))
@@ -72,6 +72,12 @@ content_length = len(full_body) + len(TAIL)
 header = get_header("POST", "files/", content_length, "multipart/form-data")
 payload = header + full_body + TAIL
 
+# # DELETE
+# header = get_header('DELETE', "files/cat.jpg", 0, "application/json")
+# payload = header
+
+
+#§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§
 # ==================================
 # ========== send json data ========
 # data = [
