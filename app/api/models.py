@@ -1,7 +1,6 @@
 from pydantic import BaseModel
 from typing import Literal
 from datetime import datetime
-from fastapi import UploadFile
 
 
 class FileMetadata(BaseModel):
@@ -28,4 +27,3 @@ class User(BaseModel):
     hashed_pwd: str
     email: str | None = None
     disabled: bool = False
-
