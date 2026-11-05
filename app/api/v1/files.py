@@ -1,11 +1,7 @@
-from typing import Annotated
-from fastapi import FastAPI, APIRouter, UploadFile, Header
-from api.crud import save_uploadfile, init_csv, update_csv
-from api.models import Metrics, FileMetadata, FileNameList
-import pandas as pd
-from datetime import datetime
+from fastapi import  APIRouter, UploadFile
+from api.crud import save_uploadfile
+from api.models import FileMetadata, FileNameList
 from pathlib import Path
-from api.utils import fancy_print, metrics_to_dataframe
 import os
 
 router = APIRouter(prefix="/files", tags=["Files"])

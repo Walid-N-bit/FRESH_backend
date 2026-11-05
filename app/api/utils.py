@@ -2,6 +2,7 @@ from typing import Iterable
 from api.models import Metrics
 import json
 import pandas as pd
+from pwdlib import PasswordHash
 
 
 def fancy_print(txt: str):
@@ -21,3 +22,12 @@ def metrics_to_dataframe(metrics: list[Metrics]) -> pd.DataFrame:
     return df
 
 
+HASHER = PasswordHash.recommended()
+
+
+def hash_password(password: str) -> str:
+    return HASHER.hash(password)
+
+
+def verify_password(password: str, hashed_pwd: str) -> bool:
+    return HASHER.verify(password, hashed_pwd)

@@ -21,3 +21,11 @@ class Metrics(BaseModel):
 
 class FileNameList(BaseModel):
     filenames: list[str] | None = None
+
+
+class User(BaseModel):
+    username: str
+    hashed_pwd: str
+    email: str | None = None
+    disabled: bool = False
+

@@ -4,3 +4,5 @@ data/
 db*/
 bgs/
 *metrics/
+*test.py
+.env

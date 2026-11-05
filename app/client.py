@@ -48,6 +48,7 @@ def get_header(
         f"Host: {SERVER[0]}:{SERVER[1]}\r\n"
         f"Content-Type: {content_type}\r\n"
         f"Content-Length: {cont_len}\r\n"
+        f"Authorization: Bearer some-token-value\r\n"
         f"\r\n"
     ).encode()
     return header
@@ -77,7 +78,7 @@ payload = header + full_body + TAIL
 # payload = header
 
 
-#§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§
+# §§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§§
 # ==================================
 # ========== send json data ========
 # data = [
