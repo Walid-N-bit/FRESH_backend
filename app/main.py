@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from api.models import User
 from api.dependencies import get_user, get_current_active_user, generate_jwt
 from api.utils import verify_password
-from api.config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TZ, _401_HEADER
+from config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TZ, _401_HEADER
 
 # ============================================== #
 # ------------- Deps and routing --------------- #

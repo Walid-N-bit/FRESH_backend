@@ -2,7 +2,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from api.models import User
 import jwt
-from api.config import SECRET_KEY, JWT_ALGO, _401_HEADER
+from config import SECRET_KEY, JWT_ALGO, _401_HEADER
 
 USERS_DB = {
     "genghiskhan": {

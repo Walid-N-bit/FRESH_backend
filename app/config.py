@@ -10,7 +10,7 @@ logging.basicConfig(level=logging.INFO)
 
 def get_env_vars() -> dict[str, str]:
     env_vars = {}
-    keys = ["ACCESS_TOKEN_EXP_MIN", "JWT_ALGO"]
+    keys = ["ACCESS_TOKEN_EXP_MIN", "JWT_ALGO", "DATABASE_URL"]
     load_dotenv()
     ENV = os.environ.get("ENV", "development")
     if "SECRET_KEY" not in os.environ:
@@ -32,5 +32,7 @@ VARS = get_env_vars()
 SECRET_KEY = VARS.get("SECRET_KEY")
 ACCESS_TOKEN_EXP_MIN = int(VARS.get("ACCESS_TOKEN_EXP_MIN"))
 JWT_ALGO = VARS.get("JWT_ALGO")
+DATABASE_URL = VARS.get("DATABASE_URL")
+
 TZ = timezone.utc
 _401_HEADER = {"WWW-Authenticate": "Bearer"}
