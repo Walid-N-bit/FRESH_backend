@@ -7,10 +7,10 @@ engine = create_engine(DATABASE_URL, echo=True)
 
 SessionFactory = sessionmaker(bind=engine, class_=Session)
 
+
 def create_db():
     Base.metadata.create_all(engine)
 
-def model_to_dict(obj:Base)->dict:
-    return {
-        col.name: getattr(obj, col.name)  for col in obj.__table__.columns
-    }
+
+def model_to_dict(obj: Base) -> dict:
+    return {col.name: getattr(obj, col.name) for col in obj.__table__.columns}
