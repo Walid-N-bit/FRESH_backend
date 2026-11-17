@@ -1,13 +1,11 @@
-from typing import Annotated
-from fastapi import APIRouter, UploadFile, Header
+from fastapi import APIRouter
 from fastapi.encoders import jsonable_encoder
-from api.crud import save_uploadfile, init_csv, update_csv
-from api.models import Metrics, FileMetadata, FileNameList
+from api.models import TransmissionMetric, FileNameList
 import pandas as pd
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
-from api.utils import fancy_print, metrics_to_dataframe
-import json
+from db.models import DbTransmissionMetric
+from db.database import create_records, get_records
 
 router = APIRouter(prefix="/metrics", tags=["Metrics"])
 
@@ -25,18 +23,18 @@ def get_csv_filenames():
     return response
 
 
-@router.get("/{filename}", response_model=list[Metrics])
+@router.get("/{filename}", response_model=list[TransmissionMetric])
 def get_csv_data(filename: str):
-    data = {}
-    paths = Path(METRICS_FOLDER).glob("*.csv")
-    for p in paths:
-        if p.name == filename:
-            df = pd.read_csv(p)
-            data = df.astype(object).where(pd.notna(df), None).to_dict("records")
+    # data = {}
+    # paths = Path(METRICS_FOLDER).glob("*.csv")
+    # for p in paths:
+    #     if p.name == filename:
+    #         df = pd.read_csv(p)
+    #         data = df.astype(object).where(pd.notna(df), None).to_dict("records")
 
-    response = [Metrics.model_validate(d) for d in data]
-    print(response)
-    return response
+    # response = [TransmissionMetric.model_validate(d) for d in data]
+    # print(response)
+    return
 
 
 ################################################
@@ -44,13 +42,24 @@ def get_csv_data(filename: str):
 ################################################
 
 
-@router.post("/", response_model=list[Metrics])
-async def create_metrics(metrics: list[Metrics]):
-    path = METRICS_FOLDER + f'/{datetime.now().strftime("%d-%b-%Y")}.csv'
-    df = metrics_to_dataframe(metrics)
-    init_csv(path, df)
+@router.post("/", response_model=list[TransmissionMetric])
+def create_metrics(metrics: list[TransmissionMetric]):
+    # get file_ids for the response
+    files_ids = [m.file_id for m in metrics]
 
-    return metrics
+    # convert from pydantic to sqlalchemy model
+    db_metrics = [DbTransmissionMetric(**m.model_dump()) for m in metrics]
+    create_records(db_metrics)
+
+    records = get_records(DbTransmissionMetric)
+
+    filtered_records = [
+        TransmissionMetric.model_validate(rec)
+        for rec in records
+        if TransmissionMetric.model_validate(rec).file_id in files_ids
+    ]
+
+    return filtered_records
 
 
 ################################################
@@ -59,16 +68,16 @@ async def create_metrics(metrics: list[Metrics]):
 
 
 @router.put("/{filename}")
-async def edit_metrics(filename: str, metrics: Metrics):
+async def edit_metrics(filename: str, metrics: TransmissionMetric):
     """
     edit one row of metrics data
     """
-    path = METRICS_FOLDER + f"/{filename}"
-    df = pd.read_csv(path)
-    df.loc[df.astype(object).filename == metrics.filename] = pd.DataFrame(
-        [jsonable_encoder(metrics)]
-    )
-    print(df)
+    # path = METRICS_FOLDER + f"/{filename}"
+    # df = pd.read_csv(path)
+    # df.loc[df.astype(object).filename == metrics.filename] = pd.DataFrame(
+    #     [jsonable_encoder(metrics)]
+    # )
+    # print(df)
     return metrics
 
 

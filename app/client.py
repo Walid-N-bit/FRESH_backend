@@ -3,7 +3,7 @@ import random
 from pathlib import Path
 from typing import Literal
 import json
-from api.models import Metrics
+from api.models import TransmissionMetric
 from datetime import datetime
 
 FOLDER = "bgs"

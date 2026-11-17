@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from api.models import User
 from api.dependencies import get_user, get_current_active_user, generate_jwt
 from api.utils import verify_password
-from config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TZ, _401_HEADER
+from config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TIMEZONE, _401_HEADER
 
 # ============================================== #
 # ------------- Deps and routing --------------- #
@@ -57,7 +57,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()) -> dict[str, str]:
         raise exception
 
     # jwt generation and return
-    expiration = datetime.now(TZ) + timedelta(minutes=ACCESS_TOKEN_EXP_MIN)
+    expiration = datetime.now(TIMEZONE) + timedelta(minutes=ACCESS_TOKEN_EXP_MIN)
     payload = {"sub": db_user.username, "exp": expiration}
     access_token = generate_jwt(payload, SECRET_KEY)
     return {"access_token": access_token, "token_type": "bearer"}

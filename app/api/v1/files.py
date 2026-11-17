@@ -1,6 +1,6 @@
-from fastapi import  APIRouter, UploadFile
+from fastapi import APIRouter, UploadFile
 from api.crud import save_uploadfile
-from api.models import FileMetadata, FileNameList
+from api.models import File, FileNameList
 from pathlib import Path
 import os
 
@@ -26,8 +26,8 @@ def get_csv_filenames():
 ################################################
 
 
-@router.post("/", response_model=list[FileMetadata])
-async def create_files(files: list[UploadFile]) -> list[FileMetadata]:
+@router.post("/", response_model=list[File])
+async def create_files(files: list[UploadFile]) -> list[File]:
     """
     upload multiple files
     Request:
@@ -38,7 +38,7 @@ async def create_files(files: list[UploadFile]) -> list[FileMetadata]:
     resp = []
     for f in files:
         await save_uploadfile(f, DATA_FOLDER)
-        meta = FileMetadata(filename=f.filename, size=f.size, type=f.content_type)
+        meta = File(filename=f.filename, size=f.size, type=f.content_type)
         resp.append(meta)
 
     return resp

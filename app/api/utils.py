@@ -1,5 +1,5 @@
 from typing import Iterable
-from api.models import Metrics
+from api.models import TransmissionMetric
 import json
 import pandas as pd
 from pwdlib import PasswordHash
@@ -13,7 +13,7 @@ def fancy_print(txt: str):
     print(f"\n={'='*l}=\n")
 
 
-def metrics_to_dataframe(metrics: list[Metrics]) -> pd.DataFrame:
+def metrics_to_dataframe(metrics: list[TransmissionMetric]) -> pd.DataFrame:
     rows = []
     for m in metrics:
         m_json = json.loads(m.model_dump_json())
@@ -31,3 +31,5 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, hashed_pwd: str) -> bool:
     return HASHER.verify(password, hashed_pwd)
+
+

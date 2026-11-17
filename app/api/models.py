@@ -1,21 +1,20 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, AwareDatetime
 from typing import Literal
-from datetime import datetime
 
 
-class FileMetadata(BaseModel):
+class File(BaseModel):
     filename: str | None = None
     size: int | None = None
     type: str | None = None
 
 
-class Metrics(BaseModel):
-    filename: str | None = None
-    size: int | None = None
-    send_time: datetime | None = None
-    recv_time: datetime | None = None
-    rtt_time: int | None = None
-    transmission_method: Literal["5G", "4G", "NB-IoT", "LTE-M"] | None = None
+class TransmissionMetric(BaseModel):
+    file_id: int
+    size: int
+    send_time: AwareDatetime
+    recv_time: AwareDatetime
+    rtt: float
+    transmission_path: Literal["5G", "4G", "NB-IoT", "LTE-M"]
 
 
 class FileNameList(BaseModel):
