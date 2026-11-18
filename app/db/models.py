@@ -29,6 +29,9 @@ class DbFile(Base):
     size: Mapped[int] = mapped_column(BigInteger)
     owner_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     user: Mapped["DbUser"] = relationship(back_populates="files")
+    metric: Mapped["DbTransmissionMetric | None"] = relationship(
+        back_populates="file", uselist=False
+    )
 
 
 class DbTransmissionMetric(Base):
@@ -39,4 +42,5 @@ class DbTransmissionMetric(Base):
     recv_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     rtt: Mapped[float] = mapped_column(Float)
     transmission_path: Mapped[str] = mapped_column(String(16))
-    file_id: Mapped[int] = mapped_column(ForeignKey("file_metadata.id"))
+    file_id: Mapped[int] = mapped_column(ForeignKey("file_metadata.id"), unique=True)
+    file: Mapped["DbFile"] = relationship(back_populates="metric")

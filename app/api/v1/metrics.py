@@ -1,11 +1,11 @@
 from fastapi import APIRouter
 from fastapi.encoders import jsonable_encoder
-from api.models import TransmissionMetric, FileNameList
+from app.api.models import TransmissionMetric, FileNameList
 import pandas as pd
 from datetime import datetime, timezone
 from pathlib import Path
-from db.models import DbTransmissionMetric
-from db.database import create_records, get_records
+from app.db.models import DbTransmissionMetric
+from app.db.database import SessionFactory
 
 router = APIRouter(prefix="/metrics", tags=["Metrics"])
 
@@ -17,14 +17,14 @@ METRICS_FOLDER = "metrics"
 
 
 @router.get("/", response_model=FileNameList)
-def get_csv_filenames():
-    paths = Path(METRICS_FOLDER).glob("*.csv")
-    response = FileNameList(filenames=[p.name for p in paths])
-    return response
+def get_all_metric_records():
+    # paths = Path(METRICS_FOLDER).glob("*.csv")
+    # response = FileNameList(filenames=[p.name for p in paths])
+    return FileNameList(filenames=["success"])
 
 
 @router.get("/{filename}", response_model=list[TransmissionMetric])
-def get_csv_data(filename: str):
+def get_file_metric_records(filename: str):
     # data = {}
     # paths = Path(METRICS_FOLDER).glob("*.csv")
     # for p in paths:
@@ -42,24 +42,22 @@ def get_csv_data(filename: str):
 ################################################
 
 
-@router.post("/", response_model=list[TransmissionMetric])
-def create_metrics(metrics: list[TransmissionMetric]):
-    # get file_ids for the response
-    files_ids = [m.file_id for m in metrics]
-
+@router.post("/", response_model=list[TransmissionMetric], status_code=201)
+def create_metric_records(metrics: list[TransmissionMetric]):
+    
     # convert from pydantic to sqlalchemy model
     db_metrics = [DbTransmissionMetric(**m.model_dump()) for m in metrics]
-    create_records(db_metrics)
 
-    records = get_records(DbTransmissionMetric)
+    # create records
+    with SessionFactory() as session:
+        session.add_all(db_metrics)
+        session.flush()
 
-    filtered_records = [
-        TransmissionMetric.model_validate(rec)
-        for rec in records
-        if TransmissionMetric.model_validate(rec).file_id in files_ids
-    ]
+        results = [TransmissionMetric.model_validate(metric) for metric in db_metrics]
+        session.rollback()
+        print(results)
 
-    return filtered_records
+    return results
 
 
 ################################################

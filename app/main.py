@@ -1,11 +1,11 @@
 from fastapi import FastAPI, status, Depends, HTTPException
-from api.v1 import files, metrics
+from app.api.v1 import files, metrics
 from fastapi.security import OAuth2PasswordRequestForm
 from datetime import datetime, timedelta
-from api.models import User
-from api.dependencies import get_user, get_current_active_user, generate_jwt
-from api.utils import verify_password
-from config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TIMEZONE, _401_HEADER
+from app.api.models import User
+from app.api.dependencies import get_user, get_current_active_user, generate_jwt
+from app.api.utils import verify_password
+from app.config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TIMEZONE, _401_HEADER
 
 # ============================================== #
 # ------------- Deps and routing --------------- #
@@ -36,7 +36,9 @@ def read_current_user(current_user: User = Depends(get_current_active_user)) -> 
 
 @app.post("/token")
 def login(form_data: OAuth2PasswordRequestForm = Depends()) -> dict[str, str]:
+
     db_user = get_user(form_data.username)
+
     # dummy password and its hashed str for extra security
     dummy = {
         "password": "fakepass12345",
@@ -53,7 +55,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()) -> dict[str, str]:
         verify_password(dummy["password"], dummy["hash"])
         raise exception
 
-    elif not verify_password(form_data.password, db_user.hashed_pwd):
+    elif not verify_password(form_data.password, db_user.hashed_password):
         raise exception
 
     # jwt generation and return

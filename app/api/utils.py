@@ -1,5 +1,5 @@
 from typing import Iterable
-from api.models import TransmissionMetric
+from app.api.models import TransmissionMetric
 import json
 import pandas as pd
 from pwdlib import PasswordHash
@@ -31,5 +31,3 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, hashed_pwd: str) -> bool:
     return HASHER.verify(password, hashed_pwd)
-
-

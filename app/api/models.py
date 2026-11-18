@@ -1,14 +1,20 @@
-from pydantic import BaseModel, AwareDatetime
+from pydantic import BaseModel, AwareDatetime, ConfigDict
 from typing import Literal
 
 
 class File(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int | None = None
     filename: str | None = None
     size: int | None = None
-    type: str | None = None
+    owner_id: int | None = None
 
 
 class TransmissionMetric(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int | None = None
     file_id: int
     size: int
     send_time: AwareDatetime
@@ -22,7 +28,10 @@ class FileNameList(BaseModel):
 
 
 class User(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int | None = None
     username: str
-    hashed_pwd: str
+    hashed_password: str
     email: str | None = None
     disabled: bool = False

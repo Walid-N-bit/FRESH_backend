@@ -1,36 +1,21 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from api.models import User
+from app.api.models import User
 import jwt
-from config import SECRET_KEY, JWT_ALGO, _401_HEADER
-
-USERS_DB = {
-    "genghiskhan": {
-        "username": "genghiskhan",
-        "email": "genghiskhan@mongolia.com",
-        "hashed_pwd": "$argon2id$v=19$m=65536,t=3,p=4$0cObnvhzqRAmnBzASKlC3Q$eZXzGNHqKc2DZHu3GHTPRW6WhSx+IXrStQiBnvmXvl8",
-    },
-    "juliuscaesar": {
-        "username": "juliuscaesar",
-        "email": "juliuscaesar@roma.com",
-        "hashed_pwd": "$argon2id$v=19$m=65536,t=3,p=4$ar9y+bG9NfJhILdPDbdrpg$oKJEWk/6F1RYC/MJSkFwiR1LLHyVz0TjSdXxJSscHSA",
-    },
-    "napoleonbonaparte": {
-        "username": "napoleonbonaparte",
-        "email": "napoleonbonaparte@france.com",
-        "hashed_pwd": "$argon2id$v=19$m=65536,t=3,p=4$owOb5JI35m9Rmg9RwMfHRw$WbEfIi2X2QFF2RV/bmf0UsUofZ/m5f1av5zgJLXF85I",
-        "disabled": True,
-    },
-}
+from app.config import SECRET_KEY, JWT_ALGO, _401_HEADER
+from app.db.database import SessionFactory
+from app.db.models import DbUser
+from sqlalchemy import select
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 
 def get_user(username: str) -> User | None:
-    user = USERS_DB.get(username)
-    if user is None:
-        return None
-    return User(**user)
+    with SessionFactory() as session:
+        user = session.scalar(select(DbUser).where(username == username))
+        pyd_user = User.model_validate(user)
+    return pyd_user
+
 
 def generate_jwt(payload: dict, secret_key: str):
     return jwt.encode(payload, secret_key, algorithm=JWT_ALGO)
