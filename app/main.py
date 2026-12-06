@@ -11,7 +11,7 @@ from app.config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TIMEZONE, _401_HEADER
 # ------------- Deps and routing --------------- #
 # ============================================== #
 
-app = FastAPI()
+app = FastAPI(swagger_ui_parameters={"persistAuthorization": True})
 app.include_router(files.router, dependencies=[Depends(get_current_active_user)])
 app.include_router(metrics.router, dependencies=[Depends(get_current_active_user)])
 

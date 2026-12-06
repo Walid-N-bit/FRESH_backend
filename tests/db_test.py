@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 print(f"{'='*50}")
 
 with SessionFactory() as session:
-    users = session.scalars(select(DbUser)).all()
+    users = session.scalars(select(DbFile)).all()
     for u in users:
         print(model_to_dict(u))
 

@@ -8,7 +8,7 @@ from datetime import datetime
 
 FOLDER = "bgs"
 CLIENT_IP = ""
-SERVER = ("localhost", 80)
+SERVER = ("localhost", 8000)
 BOUND_DELI = f"BoundDelimeter{random.randint(1,1000)}"
 TAIL = (f"--{BOUND_DELI}--\r\n").encode()
 
@@ -37,6 +37,7 @@ def get_header(
     route: str,
     cont_len: int,
     cont_type: Literal["multipart/form-data", "application/json"],
+    token: str,
 ) -> bytes:
     content_type = (
         f'{cont_type}; boundary="{BOUND_DELI}"'
@@ -48,7 +49,7 @@ def get_header(
         f"Host: {SERVER[0]}:{SERVER[1]}\r\n"
         f"Content-Type: {content_type}\r\n"
         f"Content-Length: {cont_len}\r\n"
-        f"Authorization: Bearer some-token-value\r\n"
+        f"Authorization: Bearer {token}\r\n"
         f"\r\n"
     ).encode()
     return header
@@ -68,9 +69,15 @@ for f in Path("bgs").glob("*"):
     body = get_body(folder_file[1], get_file(f))
     full_body += body
     # # for one file
-    # break
+    break
 content_length = len(full_body) + len(TAIL)
-header = get_header("POST", "files/", content_length, "multipart/form-data")
+header = get_header(
+    "POST",
+    "files/",
+    content_length,
+    "multipart/form-data",
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJuYXJ1dG91enVtYWtpIiwiZXhwIjoxNzk1MDkzOTMwfQ.7p4kgHK_fGCXkfzOxJ7aCTTMrN28fo7l6qo4mFU2ECM",
+)
 payload = header + full_body + TAIL
 
 # # DELETE

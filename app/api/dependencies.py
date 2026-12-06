@@ -12,7 +12,9 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 def get_user(username: str) -> User | None:
     with SessionFactory() as session:
-        user = session.scalar(select(DbUser).where(username == username))
+        user = session.scalar(select(DbUser).where(DbUser.username == username))
+        if user is None:
+            return None
         pyd_user = User.model_validate(user)
     return pyd_user
 
