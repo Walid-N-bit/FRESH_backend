@@ -1,65 +1,84 @@
-from fastapi import FastAPI, status, Depends, HTTPException
-from app.api.v1 import files, metrics
+from __future__ import annotations
+
+import logging
+from time import perf_counter
+
+from fastapi import Depends, FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
-from datetime import datetime, timedelta
-from app.api.models import User
-from app.api.dependencies import get_user, get_current_active_user, generate_jwt
-from app.api.utils import verify_password
-from app.config import SECRET_KEY, ACCESS_TOKEN_EXP_MIN, TIMEZONE, _401_HEADER
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
-# ============================================== #
-# ------------- Deps and routing --------------- #
-# ============================================== #
+from app.api.router import api_router
+from app.config import settings
+from app.database.session import get_db
+from app.schemas.user import Token
+from app.services.user_service import authenticate_user
+from app.utils.security import create_access_token
 
-app = FastAPI(swagger_ui_parameters={"persistAuthorization": True})
-app.include_router(files.router, dependencies=[Depends(get_current_active_user)])
-app.include_router(metrics.router, dependencies=[Depends(get_current_active_user)])
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
+    title="FRESH Backend",
+    description=(
+        "Experimental platform for FRESH transmission experiments: experiment "
+        "management, application-data reception and measurement persistence."
+    ),
+    version="0.1.0",
+    swagger_ui_parameters={"persistAuthorization": True},
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(api_router)
 
 
-# ============================================== #
-# ---------------- Endpoints ------------------- #
-# ============================================== #
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    started = perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (perf_counter() - started) * 1000
+    logger.info(
+        "%s %s -> %s (%.1f ms)",
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
 
 
-@app.get("/", status_code=status.HTTP_200_OK)
-def root():
-    """
-    root
-    """
-    return {"message": "OK"}
-
-
-@app.get("/users/self", response_model=User)
-def read_current_user(current_user: User = Depends(get_current_active_user)) -> User:
-    return current_user
-
-
-@app.post("/token")
-def login(form_data: OAuth2PasswordRequestForm = Depends()) -> dict[str, str]:
-
-    db_user = get_user(form_data.username)
-
-    # dummy password and its hashed str for extra security
-    dummy = {
-        "password": "fakepass12345",
-        "hash": "$argon2id$v=19$m=65536,t=3,p=4$PO7xzoOMglGXVxDD9O6hyQ$K7Hpo2HavIHbPOJiucQyJj+bcB5k0O73dyOurVDaXsQ",
-    }
-    exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Incorrect username or password",
-        headers=_401_HEADER,
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
+    logger.warning("Database integrity error on %s: %s", request.url.path, exc)
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": "The request conflicts with existing data"},
     )
 
-    if db_user is None:
-        # run fake pwd check
-        verify_password(dummy["password"], dummy["hash"])
-        raise exception
 
-    elif not verify_password(form_data.password, db_user.hashed_password):
-        raise exception
+@app.get("/", tags=["Meta"])
+def root() -> dict[str, str]:
+    return {"message": "OK", "service": "fresh-backend"}
 
-    # jwt generation and return
-    expiration = datetime.now(TIMEZONE) + timedelta(minutes=ACCESS_TOKEN_EXP_MIN)
-    payload = {"sub": db_user.username, "exp": expiration}
-    access_token = generate_jwt(payload, SECRET_KEY)
-    return {"access_token": access_token, "token_type": "bearer"}
+
+@app.get("/health", tags=["Meta"])
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/token", response_model=Token, tags=["Users"], include_in_schema=False)
+def login_alias(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+) -> Token:
+    """Backwards-compatible alias for ``POST /users/login``."""
+    user = authenticate_user(db, form_data.username, form_data.password)
+    return Token(access_token=create_access_token(str(user.id)))

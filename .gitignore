@@ -1,9 +1,8 @@
 __pycache__/
 venv/
 data/
-# db*/
 bgs/
 *metrics/
-# *test.py
-# tests/
 .env
+implementation_plan.md
+*cache/
